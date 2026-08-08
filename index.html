@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>RIP my Pace!</title>
+  <meta name="description" content="RIP my Pace! — return-to-running plans with GPS map, treadmill mode, and guided sessions." />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="sky-bg" aria-hidden="true"></div>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-mascot" aria-hidden="true" title="Exhausted runner">
+          <div class="ko-runner">
+            <div class="ko-head">
+              <span class="ko-eye l"></span>
+              <span class="ko-eye r"></span>
+              <span class="ko-sweat"></span>
+            </div>
+            <div class="ko-body"></div>
+            <div class="ko-arm a1"></div>
+            <div class="ko-arm a2"></div>
+            <div class="ko-leg l1"></div>
+            <div class="ko-leg l2"></div>
+            <div class="ko-zzz">z</div>
+          </div>
+        </div>
+        <div>
+          <h1>RIP my Pace!</h1>
+          <p class="tagline">INSERT COIN · REBUILD · RUN</p>
+        </div>
+      </div>
+      <nav class="nav" id="main-nav" hidden>
+        <button type="button" class="nav-btn active" data-view="today">Today</button>
+        <button type="button" class="nav-btn" data-view="week">Week</button>
+        <button type="button" class="nav-btn" data-view="plan">Plan</button>
+        <button type="button" class="nav-btn" data-view="progress">Stats</button>
+        <button type="button" class="nav-btn ghost" data-view="settings" title="Settings">⚙</button>
+      </nav>
+    </header>
+
+    <div id="athlete-banner" class="athlete-banner" hidden></div>
+
+    <main id="main">
+      <!-- PAC-MAN TEXT QUIZ -->
+      <section id="view-onboard" class="view active">
+        <div class="maze-stage" id="maze-stage">
+          <div class="maze-hud">
+            <span class="hud-score" id="quiz-step-label">STAGE 1</span>
+            <span class="hud-lives">1 UP</span>
+          </div>
+
+          <div class="maze-board">
+            <div class="maze-top-line" aria-hidden="true"></div>
+
+            <p class="maze-prompt arcade-text" id="quiz-speech">READY PLAYER ONE?</p>
+
+            <div class="pellet-lane" id="pellet-lane" aria-hidden="true">
+              <div class="pacman" id="pacman" aria-hidden="true">
+                <div class="pac-eye"></div>
+              </div>
+              <!-- pellets injected by JS -->
+            </div>
+
+            <div class="quiz-panel maze-panel" id="quiz-panel"></div>
+
+            <div class="eaten-log arcade-text" id="eaten-log" aria-live="polite"></div>
+
+            <div class="maze-bottom-line" aria-hidden="true"></div>
+          </div>
+
+          <div class="quiz-progress-wrap maze-progress">
+            <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="quiz-progress"></div></div>
+          </div>
+
+          <div class="quiz-actions">
+            <button type="button" class="btn ghost arcade-btn" id="quiz-back" hidden>BACK</button>
+            <button type="button" class="btn primary arcade-btn" id="quiz-next">CHOMP / NEXT</button>
+          </div>
+          <p class="maze-hint arcade-text">SELECT AN ANSWER · PAC EATS IT · NEXT STAGE</p>
+        </div>
+      </section>
+
+      <!-- TODAY / SESSION -->
+      <section id="view-today" class="view" hidden>
+        <div class="day-header">
+          <div>
+            <p class="eyebrow" id="today-meta">Week 1</p>
+            <h2 id="today-title">Session</h2>
+            <p class="lead" id="today-summary"></p>
+          </div>
+          <div class="badge-stack">
+            <span class="badge" id="today-type">Session</span>
+            <span class="badge muted" id="today-duration">0 min</span>
+            <span class="badge run" id="today-distance">—</span>
+            <span class="badge muted" id="today-pace">—</span>
+          </div>
+        </div>
+
+        <div class="targets-card" id="targets-card" hidden>
+          <div class="target-item">
+            <span class="target-label">Distance</span>
+            <strong id="target-distance">—</strong>
+          </div>
+          <div class="target-item">
+            <span class="target-label">Pace / km</span>
+            <strong id="target-pace">—</strong>
+          </div>
+          <div class="target-item">
+            <span class="target-label">Finish time</span>
+            <strong id="target-time">—</strong>
+          </div>
+          <div class="target-item wide">
+            <span class="target-label">Structure</span>
+            <strong id="target-structure">—</strong>
+          </div>
+        </div>
+
+        <!-- Surface + live run -->
+        <div class="surface-card" id="surface-card">
+          <p class="label">Where will you train?</p>
+          <div class="choice-row surface-row">
+            <label class="chip">
+              <input type="radio" name="surface" value="outdoor" checked />
+              <span>Outdoor · GPS map</span>
+            </label>
+            <label class="chip">
+              <input type="radio" name="surface" value="treadmill" />
+              <span>Treadmill</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="live-run-card" id="live-run-card">
+          <div class="game-hud-bar" id="game-hud-bar">
+            <div class="game-hud-item">
+              <span class="target-label">Lives</span>
+              <strong id="game-hearts">❤️❤️❤️</strong>
+            </div>
+            <div class="game-hud-item">
+              <span class="target-label">Score</span>
+              <strong id="game-score">0</strong>
+            </div>
+            <div class="game-hud-item">
+              <span class="target-label">Coins</span>
+              <strong id="game-coins">0</strong>
+            </div>
+            <div class="game-hud-item">
+              <span class="target-label">Kcal</span>
+              <strong id="game-kcal">0</strong>
+            </div>
+          </div>
+
+          <div class="chase-meter-wrap">
+            <span class="target-label">Chaser proximity</span>
+            <div class="chase-meter">
+              <div class="chase-meter-fill" id="chase-meter-fill"></div>
+              <span class="chase-pac" aria-hidden="true"></span>
+              <span class="chase-ghost" aria-hidden="true">☠</span>
+            </div>
+            <p class="chase-hint" id="chase-hint">Keep moving — coins = calories. Don't let the chaser catch you!</p>
+          </div>
+
+          <div class="live-stats">
+            <div class="live-stat">
+              <span class="target-label">Time</span>
+              <strong id="timer-display">00:00</strong>
+            </div>
+            <div class="live-stat">
+              <span class="target-label">Distance</span>
+              <strong id="live-distance">0.00 km</strong>
+            </div>
+            <div class="live-stat">
+              <span class="target-label">Pace</span>
+              <strong id="live-pace">—</strong>
+            </div>
+          </div>
+
+          <div class="session-progress-wrap">
+            <div class="session-progress-bar">
+              <div class="session-progress-fill" id="timer-progress"></div>
+            </div>
+            <p class="timer-phase" id="timer-phase">Ready when you are</p>
+          </div>
+
+          <div class="map-shell" id="map-shell">
+            <div id="run-map" class="run-map" role="img" aria-label="Live run map"></div>
+            <div class="map-hud" id="map-hud">
+              <p id="location-label">Location: waiting…</p>
+              <p id="gps-status" class="muted">GPS idle · coin pellets spawn as you run</p>
+            </div>
+          </div>
+
+          <div class="treadmill-panel" id="treadmill-panel" hidden>
+            <p class="lead">Treadmill mode — enter belt speed or log distance as you go.</p>
+            <div class="tm-row">
+              <label class="field">
+                <span class="label">Speed (km/h)</span>
+                <input type="number" id="tm-speed" min="3" max="25" step="0.1" value="8" />
+              </label>
+              <label class="field">
+                <span class="label">Manual + distance (km)</span>
+                <input type="number" id="tm-add-km" min="0.1" max="5" step="0.1" value="0.5" />
+              </label>
+            </div>
+            <button type="button" class="btn secondary block" id="tm-add-btn">Add distance chunk</button>
+          </div>
+
+          <div class="timer-actions">
+            <button type="button" class="btn primary" id="timer-start">Start session</button>
+            <button type="button" class="btn secondary" id="timer-pause" disabled>Pause</button>
+            <button type="button" class="btn ghost" id="timer-reset" disabled>Reset</button>
+          </div>
+        </div>
+
+        <div id="rest-panel" class="rest-panel" hidden></div>
+
+        <ol class="session-steps" id="session-steps"></ol>
+        <div class="tips-card" id="today-tips"></div>
+        <div class="complete-row">
+          <button type="button" class="btn primary block" id="mark-complete">Mark session complete</button>
+          <p class="hint center" id="complete-status"></p>
+        </div>
+      </section>
+
+      <!-- Game result overlay -->
+      <div class="game-overlay" id="game-overlay" hidden>
+        <div class="game-result-card" id="game-result-card">
+          <p class="eyebrow" id="game-result-eyebrow">RESULT</p>
+          <h2 id="game-result-title">Score</h2>
+          <p class="lead" id="game-result-msg"></p>
+          <div class="game-result-stats">
+            <div><span class="target-label">Score</span><strong id="result-score">0</strong></div>
+            <div><span class="target-label">Coins</span><strong id="result-coins">0</strong></div>
+            <div><span class="target-label">Kcal</span><strong id="result-kcal">0</strong></div>
+            <div><span class="target-label">Lives</span><strong id="result-hearts">❤️❤️❤️</strong></div>
+          </div>
+          <p class="arcade-text game-result-tagline" id="game-result-tagline"></p>
+          <button type="button" class="btn primary block arcade-btn" id="game-result-close">CONTINUE</button>
+        </div>
+      </div>
+
+      <section id="view-week" class="view" hidden>
+        <div class="section-head">
+          <h2 id="week-title">This week</h2>
+          <p class="lead" id="week-focus"></p>
+        </div>
+        <div class="week-grid" id="week-grid"></div>
+      </section>
+
+      <section id="view-plan" class="view" hidden>
+        <div class="section-head">
+          <h2>Full plan</h2>
+          <p class="lead" id="plan-overview"></p>
+        </div>
+        <div id="plan-weeks"></div>
+      </section>
+
+      <section id="view-progress" class="view" hidden>
+        <div class="section-head">
+          <h2>Your progress</h2>
+          <p class="lead">Sessions, kilometres, and streaks.</p>
+        </div>
+        <div class="stats-grid" id="stats-grid"></div>
+        <div class="history-card">
+          <h3>Completed</h3>
+          <ul class="history-list" id="history-list"></ul>
+        </div>
+      </section>
+
+      <section id="view-settings" class="view" hidden>
+        <div class="section-head">
+          <h2>Settings</h2>
+          <p class="lead">Profile and plan controls.</p>
+        </div>
+        <div class="form-card">
+          <div class="settings-summary" id="settings-summary"></div>
+          <button type="button" class="btn secondary block" id="reset-progress">Clear progress only</button>
+          <button type="button" class="btn danger block" id="reset-all">Reset plan &amp; start over</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>RIP my Pace! · listen to your body · not medical advice</p>
+    </footer>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="js/plans.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/run-tracker.js"></script>
+  <script src="js/run-game.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
